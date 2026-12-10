@@ -41,7 +41,7 @@ phase1_01_visualization.py は集計済みdfを入力としてMAE/Biasヒート�
 | 順 | 前処理 | 可視化 (plot_*.py) | 判断 |
 |---|---|---|---|
 | 1 | phase1_05_history.py | history_count, history_episodes, history_duration | 過去の水準別件数・日数・連続区間の多様性 |
-| 2 | phase1_02_distribution.py | distribution | 中央値の変化を以前の標準偏差で規格化 |
+| 2 | phase1_02_distribution.py | distribution | 3期間の箱ひげ図・学習期間IQRによる中央値変化の規格化 |
 | 3 | phase1_03_within_level.py | within_level | 共通水準内で分布変化を比較 |
 | 4 | phase1_04_correlation.py | correlation | 水準内Pearson相関の変化（30点未満は欠損） |
 | 5 | phase1_06_transition.py | transition | 水準変化検出後の経過時間別MAE/Bias |
@@ -61,3 +61,6 @@ phase1_01_visualization.py は集計済みdfを入力としてMAE/Biasヒート�
 | phase2_08_final_holdout.py | final_holdout | 特徴量確定後の最終評価 |
 
 OLSはツールの実モデルと同一とは限らない診断用ベースライン。実測水準別集計は事後分析のみ。候補間で欠損による評価行が異なるため改善量とcoverageを併読し、必要に応じ共通行で再比較する。係数は多重共線性・範囲制限の影響を受ける。相関は因果を示さない。集計indexは合成時刻。2-6/2-7はPhase 1と先行実験の結果を見て設計する。実環境での実行は未確認。
+
+## Phase 1-2 改良版
+PERIODS, TARGET, TAGS を設定。Train/Good/Bad の分位点をタグ別に集計し、plot_distribution.py で箱ひげ図を表示する。ひげは5/95パーセンタイル。欠損はタグ別に除外し、学習期間IQRがゼロの場合は規格化値を欠損とする。集計indexは合成時刻。実環境未検証。
