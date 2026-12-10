@@ -34,3 +34,17 @@ phase1_01_visualization.py は集計済みdfを入力としてMAE/Biasヒート�
 
 ## 可視化インターフェース（最新版）
 今後は各 plot_*.py を独立したカスタム可視化として使用する。main(df: pd.DataFrame) -> plt.Figure を必須とし、plt.show() は呼ばず入力dfを変更しない。plot_mae_heatmap.py, plot_bias_heatmap.py, plot_monthly_mae.py, plot_composition.py, plot_mae_contribution.py が対象。旧 phase1_01_visualization.py は一括表示用の旧版でありノーコード環境には使用しない。実環境での動作未確認。
+
+## Phase 1 残りの実行順（コード準備済み、実データ未検証）
+各前処理は集計済みdfではなく元の時系列dfから独立して実行する。TARGET/PRED/TAGSと期間設定を実データに合わせる。可視化は対応する集計dfを渡す。集計用の合成時刻indexは実観測時刻ではない。
+
+| 順 | 前処理 | 可視化 (plot_*.py) | 判断 |
+|---|---|---|---|
+| 1 | phase1_05_history.py | history_count, history_episodes, history_duration | 過去の水準別件数・日数・連続区間の多様性 |
+| 2 | phase1_02_distribution.py | distribution | 中央値の変化を以前の標準偏差で規格化 |
+| 3 | phase1_03_within_level.py | within_level | 共通水準内で分布変化を比較 |
+| 4 | phase1_04_correlation.py | correlation | 水準内Pearson相関の変化（30点未満は欠損） |
+| 5 | phase1_06_transition.py | transition | 水準変化検出後の経過時間別MAE/Bias |
+| 6 | phase1_07_dynamics.py | dynamics | 30分移動標準偏差と変化量の比較 |
+
+注意: 水準は実測値の丸めによる代理指標。連続区間は欠測・時刻ギャップ・年境界で分割し、実際の運転エピソードとは限らない。切替検出は15分後方中央値による近似で、真の切替時刻とは異なる。unknownは定常とは断定しない。相関は水準内の範囲制限と自己相関の影響を受ける。比較対象がないセルや分母ゼロは欠損扱い。期間は例示であり、実際の評価対象・停止除外条件に合わせる。各分析は探索用であり、因果関係や制御適用の妥当性を保証しない。Phase 1-1の知見から高水準の系統的過小予測と構成比変化を優先して調査する。
