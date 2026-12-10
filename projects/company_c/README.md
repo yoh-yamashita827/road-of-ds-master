@@ -31,3 +31,6 @@ phase1_01_monthly_error.py の TARGET, PRED, BIN_WIDTH を変更してカスタ�
 phase1_01_visualization.py は集計済みdfを入力としてMAE/Biasヒートマップ、月別加重MAE、水準構成比、MAE寄与度を表示する。matplotlibの表示機能が必要。dfは変更しない。実環境での表示は未確認。
 
 集計結果から、全体誤差の増加には苦手な水準の構成比増加が関与する可能性がある。同一水準での比較と系統的バイアスを確認する。実測値での層別自体がバイアス傾向を生む可能性にも留意する。次は過去の水準別件数・運転日数・連続区間を優先する。顧客固有の数値は記録しない。
+
+## 可視化インターフェース（最新版）
+今後は各 plot_*.py を独立したカスタム可視化として使用する。main(df: pd.DataFrame) -> plt.Figure を必須とし、plt.show() は呼ばず入力dfを変更しない。plot_mae_heatmap.py, plot_bias_heatmap.py, plot_monthly_mae.py, plot_composition.py, plot_mae_contribution.py が対象。旧 phase1_01_visualization.py は一括表示用の旧版でありノーコード環境には使用しない。実環境での動作未確認。
