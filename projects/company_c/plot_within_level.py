@@ -4,8 +4,10 @@ import math
 
 LEVEL = 75  # Change to 65, 70, 75 or 80.
 
+PERIODS = ["Train", "Bad"] if LEVEL == 75 else ["Train", "Good", "Bad"]
+
 def main(df: pd.DataFrame) -> plt.Figure:
-    periods = ["Train", "Good", "Bad"]
+    periods = PERIODS
     colors = {"Train": "#64748b", "Good": "#239b76", "Bad": "#c0392b"}
     tags = df["tag"].dropna().unique()
     data = df[df["mode_bin"] == LEVEL]
@@ -34,9 +36,9 @@ def main(df: pd.DataFrame) -> plt.Figure:
                    patch_artist=True, manage_ticks=False,
                    boxprops={"facecolor": colors[period], "alpha": .65},
                    medianprops={"color": "black", "linewidth": 1.8})
-        ax.set_xticks([1, 2, 3])
+        ax.set_xticks(range(1, len(periods) + 1))
         ax.set_xticklabels(labels, fontsize=8)
-        ax.set_xlim(.4, 3.6)
+        ax.set_xlim(.4, len(periods) + .6)
         ax.set_title(str(tag), fontsize=10)
         ax.grid(axis="y", alpha=.2)
     for ax in axes[len(tags):]:
