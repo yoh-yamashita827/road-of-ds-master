@@ -1,30 +1,46 @@
 import pandas as pd
-import numpy as np
 import matplotlib.pyplot as plt
+import math
 
-def draw_heatmap(ax,p,fig,label):
-    a = p.to_numpy(dtype=float)
-    finite = a[np.isfinite(a)]
-    lim = max(np.abs(finite).max(),1e-9) if finite.size else 1
-    im = ax.imshow(np.ma.masked_invalid(a),aspect="auto",cmap="RdBu_r",vmin=-lim,vmax=lim)
-    ax.set_xticks(range(len(p.columns)))
-    ax.set_xticklabels(p.columns)
-    ax.set_yticks(range(len(p.index)))
-    ax.set_yticklabels(p.index)
-    for i,j in np.ndindex(a.shape):
-        if np.isfinite(a[i,j]):
-            ax.text(j,i,f"{a[i,j]:.2f}",ha="center",va="center",fontsize=8)
-    fig.colorbar(im,ax=ax,label=label)
+LEVEL = 75  # Change to 65, 70, 75 or 80.
 
 def main(df: pd.DataFrame) -> plt.Figure:
-    fig, ax = plt.subplots(figsize=(12, max(5, df["tag"].nunique()*.32) if "tag" in df else 5))
-    if df.empty or ("period" in df and not {"before","after"}.issubset(set(df["period"])) and "within_level" != "transition"):
-        ax.set_title("Insufficient comparison data")
+    periods = ["Train", "Good", "Bad"]
+    colors = {"Train": "#64748b", "Good": "#239b76", "Bad": "#c0392b"}
+    tags = df["tag"].dropna().unique()
+    data = df[df["mode_bin"] == LEVEL]
+    ncols = 4
+    nrows = max(1, math.ceil(len(tags) / ncols))
+    fig, axes = plt.subplots(nrows, ncols, figsize=(16, 4*nrows), squeeze=False)
+    axes = axes.flatten()
+    if data.empty:
+        axes[0].set_title(f"No data at level {LEVEL}")
+        for ax in axes[1:]:
+            ax.set_visible(False)
         return fig
-    p = df.pivot(index=["tag","mode_bin"],columns="period",values="median")
-    scale = df[df["period"]=="before"].set_index(["tag","mode_bin"])["std"].reindex(p.index).replace(0,np.nan)
-    p = ((p["after"]-p["before"])/scale).unstack("mode_bin")
-    draw_heatmap(ax,p,fig,"Median shift / before SD")
-    ax.set_title("within level")
-    fig.tight_layout()
+    for ax, tag in zip(axes, tags):
+        sub = data[data["tag"] == tag]
+        labels = []
+        for pos, period in enumerate(periods, 1):
+            rows = sub[sub["period"] == period]
+            if rows.empty:
+                labels.append(f"{period}\nn=0")
+                continue
+            r = rows.iloc[0]
+            labels.append(f"{period}\nn={int(r['count']):,}\n{int(r['days'])} days")
+            stats = [{"med": r["median"], "q1": r["p25"], "q3": r["p75"],
+                      "whislo": r["p05"], "whishi": r["p95"], "fliers": []}]
+            ax.bxp(stats, positions=[pos], widths=.55, showfliers=False,
+                   patch_artist=True, manage_ticks=False,
+                   boxprops={"facecolor": colors[period], "alpha": .65},
+                   medianprops={"color": "black", "linewidth": 1.8})
+        ax.set_xticks([1, 2, 3])
+        ax.set_xticklabels(labels, fontsize=8)
+        ax.set_xlim(.4, 3.6)
+        ax.set_title(str(tag), fontsize=10)
+        ax.grid(axis="y", alpha=.2)
+    for ax in axes[len(tags):]:
+        ax.set_visible(False)
+    fig.suptitle(f"Feature distribution at target level {LEVEL}", fontsize=16)
+    fig.tight_layout(rect=[0, 0, 1, .96])
     return fig
